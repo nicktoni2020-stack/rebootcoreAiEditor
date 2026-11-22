@@ -1,6 +1,6 @@
 # rebootcore AI Server v1.0 — Foundation MVP
 
-Separate Linux Docker orchestration server and a Windows worker. **Does not change Premiere, CEP, or the existing `plan.json`.** Only a safe `ping` job is enabled. No remote command execution or media upload.
+Linux Docker orchestration server and a cross-platform worker. Supported jobs are `ping` and `asset_planner`. The planner works with media metadata and returns a JSON result through the queue.
 
 ## Ubuntu (Linux laptop)
 
@@ -38,6 +38,32 @@ curl -sS "http://127.0.0.1:8766/workers" -H "Authorization: Bearer $API_TOKEN"
 
 Expected job status: `completed`, result message: `pong` and Windows hostname.
 
+## Plan assets on Linux
+
+Start the worker from the repository root using the server's existing `.env`:
+
+```bash
+set -a; source .env; set +a
+REBOOTCORE_TOKEN="$API_TOKEN" REBOOTCORE_WORKER_ID=linux-planner python3 worker/worker.py
+```
+
+In another terminal, load `.env` the same way and submit a job:
+
+```bash
+curl -fsS http://127.0.0.1:8766/jobs \
+  -H "Authorization: Bearer $API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "kind": "asset_planner",
+    "payload": {
+      "clips": [{"id": "city-wide", "duration_seconds": 12, "tags": ["city", "wide"]}],
+      "scenes": [{"id": "intro", "duration_seconds": 5, "tags": ["city"]}]
+    }
+  }'
+```
+
+Find the submitted ID in the authenticated `GET /jobs` response. The result lists scenes in request order. Each matched entry gives the clip ID, an in-point of zero seconds, the requested duration, and the matching tags. Clips must cover the requested duration and share at least one tag for a tagged scene. Matching ignores case. The planner prefers more shared tags, then the shortest eligible clip, then the lexicographically smallest clip ID. Clips can be reused. Scenes without an eligible clip are marked `unmatched` in the completed plan.
+
 ## API endpoints
 
 - `GET /health` public
@@ -48,6 +74,5 @@ Expected job status: `completed`, result message: `pong` and Windows hostname.
 ## Scope and caveats
 
 - This is an MVP foundation, not production-ready: one shared token, no UI, migrations, audit log, TLS, backup scheduling, worker identity verification or task cancellation yet.
-- PostgreSQL `FOR UPDATE SKIP LOCKED` ensures atomic job claims; expired leases can be reclaimed up to 3 attempts. Long-running jobs will need lease renewal before enabling FFmpeg/AI tasks. Stale jobs after three attempts require operator intervention (not yet implemented).
+- PostgreSQL row locks serialize claims and completion. An expired lease can be reclaimed until the job reaches three attempts. The server checks every five seconds and marks expired third attempts `failed` with result code `lease_expired`. Completion requires a valid lease and the attempt returned by claim. Older clients may omit the attempt for the first claim. Long-running jobs still need lease renewal.
 - Database is persistent in a Docker volume. Add tested database backups before storing important projects.
-- `ping` is intentionally the only accepted job type. Existing Premiere/AI scripts are not touched. Later integrate a carefully allowlisted `asset_planner` job after end-to-end testing.

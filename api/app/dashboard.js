@@ -13,6 +13,8 @@ try {
 let timer;
 let controller;
 let previousCpu;
+let jobRequest;
+let selectedJob;
 const decimal = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
 
 function status(id, message, state = "") {
@@ -23,6 +25,7 @@ function status(id, message, state = "") {
 
 function table(id, rows, empty, columns) {
   const body = byId(id);
+  const focusedJob = body.contains(document.activeElement) && document.activeElement.dataset.jobId;
   body.replaceChildren();
   if (!rows.length) {
     const cell = body.insertRow().insertCell();
@@ -32,7 +35,77 @@ function table(id, rows, empty, columns) {
   }
   for (const values of rows) {
     const row = body.insertRow();
-    for (const value of values) row.insertCell().textContent = value;
+    for (const value of values) row.insertCell().append(value);
+  }
+  if (focusedJob) focusJob(focusedJob);
+}
+
+function focusJob(id) {
+  const buttons = byId("job-rows").querySelectorAll("button");
+  const button = Array.from(buttons).find(item => item.dataset.jobId === id);
+  button?.focus({ preventScroll: true });
+}
+
+function jobButton(id) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "job-link";
+  button.dataset.jobId = id;
+  button.textContent = id;
+  button.addEventListener("click", () => openJob(id));
+  return button;
+}
+
+async function openJob(id) {
+  jobRequest?.abort();
+  const request = new AbortController();
+  jobRequest = request;
+  selectedJob = id;
+  const dialog = byId("job-dialog");
+  const content = byId("job-detail");
+  const message = byId("job-message");
+  content.hidden = true;
+  message.textContent = "Загружаем задание…";
+  dialog.showModal();
+  const timeout = setTimeout(() => request.abort(), 6000);
+  try {
+    const response = await fetch("/jobs/" + encodeURIComponent(id), {
+      headers: { Authorization: "Bearer " + token }, cache: "no-store", signal: request.signal,
+    });
+    if (jobRequest !== request || !dialog.open) return;
+    if (response.status === 401) {
+      disconnect("API отклонил токен. Проверьте значение в .env.");
+      return;
+    }
+    if (response.status === 404) {
+      message.textContent = "Задание не найдено.";
+      return;
+    }
+    if (!response.ok) throw new Error("job detail");
+    const job = await response.json();
+    if (jobRequest !== request || !dialog.open) return;
+    const metadata = byId("job-metadata");
+    metadata.replaceChildren();
+    for (const [label, value] of [
+      ["ID", job.id], ["Тип", job.kind], ["Статус", labels[job.status] ?? job.status],
+      ["Создано", date.format(new Date(job.created_at))], ["Воркер", job.worker_id ?? "—"],
+      ["Попытка", job.attempt],
+    ]) {
+      const term = document.createElement("dt");
+      const description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value;
+      metadata.append(term, description);
+    }
+    byId("job-result").textContent = job.result === null
+      ? "Результат пока отсутствует."
+      : JSON.stringify(job.result, null, 2);
+    message.textContent = "";
+    content.hidden = false;
+  } catch {
+    if (jobRequest === request && dialog.open) message.textContent = "Не удалось загрузить задание.";
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -57,7 +130,7 @@ function render(data) {
     date.format(new Date(worker.last_seen)),
   ]), "Воркеры ещё не зарегистрированы", 3);
   table("job-rows", data.jobs.map(job => [
-    job.id, job.kind, labels[job.status] ?? job.status, job.worker_id ?? "—", job.attempt,
+    jobButton(job.id), job.kind, labels[job.status] ?? job.status, job.worker_id ?? "—", String(job.attempt),
   ]), "Очередь пока пуста", 5);
 }
 
@@ -189,9 +262,17 @@ function disconnect(message = "") {
   previousCpu = undefined;
   byId("resources").hidden = true;
   byId("details").hidden = true;
+  byId("job-dialog").close();
   byId("notice").textContent = message;
   updateLogin();
 }
+
+byId("job-dialog").addEventListener("close", () => {
+  jobRequest?.abort();
+  jobRequest = undefined;
+  if (selectedJob && token) focusJob(selectedJob);
+  selectedJob = undefined;
+});
 
 byId("login").addEventListener("submit", event => {
   event.preventDefault();

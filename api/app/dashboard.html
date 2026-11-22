@@ -179,6 +179,25 @@ tbody tr:nth-child(even) { background: #19213680; }
 tbody tr:last-child td { border-bottom: 0; }
 td:first-child { font: .875rem/1.5 ui-monospace, monospace; }
 #job-rows td:first-child { min-width: 10rem; }
+.job-link {
+  padding: .2rem 0; min-height: 0; text-align: left; overflow-wrap: anywhere;
+  color: var(--accent); background: transparent; text-decoration: underline; font: inherit;
+}
+dialog {
+  width: min(42rem, 100% - 2rem); max-height: calc(100% - 2rem); padding: 1.25rem;
+  border: 1px solid var(--line); border-radius: 1rem; background: var(--panel); color: var(--text);
+}
+dialog::backdrop { background: #070b16c9; }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.dialog-header h2 { margin: 0; }
+.dialog-header form { margin: 0; padding: 0; border: 0; background: transparent; }
+.job-metadata { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem 1rem; }
+.job-metadata dt { color: var(--muted); }
+.job-metadata dd { margin: 0; overflow-wrap: anywhere; }
+#job-result {
+  padding: .85rem; margin: .4rem 0 0; overflow: auto; max-height: 45vh; border-radius: .6rem;
+  background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere;
+}
 @media (max-width: 560px) {
   .topbar-inner, main { width: calc(100% - 1.5rem); }
   main { padding-top: .85rem; }
@@ -262,5 +281,17 @@ td:first-child { font: .875rem/1.5 ui-monospace, monospace; }
   </section>
 </div>
 </main>
+<dialog id="job-dialog" aria-labelledby="job-dialog-title">
+  <div class="dialog-header">
+    <h2 id="job-dialog-title">Детали задания</h2>
+    <form method="dialog"><button class="secondary" autofocus>Закрыть</button></form>
+  </div>
+  <p id="job-message" role="status"></p>
+  <div id="job-detail" hidden>
+    <dl class="job-metadata" id="job-metadata"></dl>
+    <h2>Результат</h2>
+    <pre id="job-result" tabindex="0" aria-label="Результат задания"></pre>
+  </div>
+</dialog>
 </body>
 </html>
