@@ -18,6 +18,7 @@ section,form{margin-top:1.75rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.85rem}
 article,form,.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem}
 article strong{display:block;font-size:1.35rem;margin:.25rem 0}
+progress{display:block;width:100%;height:.55rem;margin:.65rem 0;accent-color:var(--accent)}
 [data-state="good"]{color:var(--good)}[data-state="bad"]{color:var(--bad)}
 .status{display:inline-block;border:1px solid var(--line);border-radius:2rem;padding:.35rem .85rem}
 form{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
@@ -52,6 +53,14 @@ th{color:var(--muted);font-size:.9rem}tbody tr:last-child td{border-bottom:0}
   <button type="submit">Подключить</button>
 </form>
 <p id="notice" role="status" class="muted"></p>
+<section id="resources" aria-labelledby="resource-title" hidden>
+  <h2 id="resource-title">Ресурсы сервера</h2>
+  <div class="grid">
+    <article><small>CPU · Linux</small><strong id="cpu-value">—</strong><progress id="cpu-bar" max="100" aria-label="Загрузка CPU" hidden></progress><small id="cpu-note">Сбор данных…</small></article>
+    <article><small>RAM · Linux</small><strong id="memory-value">—</strong><progress id="memory-bar" max="100" aria-label="Использование RAM" hidden></progress><small id="memory-note">Сбор данных…</small></article>
+    <article><small>Диск · файловая система API</small><strong id="disk-value">—</strong><progress id="disk-bar" max="100" aria-label="Использование диска" hidden></progress><small id="disk-note">Сбор данных…</small></article>
+  </div>
+</section>
 <div id="details" hidden>
   <section aria-labelledby="queue">
     <h2 id="queue">Очередь заданий</h2>

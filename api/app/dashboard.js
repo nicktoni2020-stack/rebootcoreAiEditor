@@ -3,9 +3,17 @@ const date = new Intl.DateTimeFormat("ru", { dateStyle: "short", timeStyle: "med
 const labels = {
   queued: "В очереди", running: "В работе", completed: "Завершено", failed: "Ошибка",
 };
+const tokenKey = "rebootcore.dashboard.token";
 let token = "";
+try {
+  token = sessionStorage.getItem(tokenKey) ?? "";
+} catch {
+  // Restricted browser contexts can still sign in for the current page.
+}
 let timer;
 let controller;
+let previousCpu;
+const decimal = new Intl.NumberFormat("ru", { maximumFractionDigits: 1 });
 
 function status(id, message, state = "") {
   const element = byId(id);
@@ -53,12 +61,61 @@ function render(data) {
   ]), "Очередь пока пуста", 5);
 }
 
+function gib(bytes) {
+  return decimal.format(bytes / 1024 ** 3) + " ГиБ";
+}
+
+function resourceCard(id, percent, note) {
+  const bar = byId(id + "-bar");
+  bar.hidden = percent === null;
+  if (percent !== null) bar.value = percent;
+  byId(id + "-value").textContent = percent === null ? "—" : decimal.format(percent) + " %";
+  byId(id + "-note").textContent = note;
+}
+
+function renderResources(data) {
+  byId("resources").hidden = false;
+  const cpu = data?.cpu;
+  let cpuPercent = null;
+  if (cpu && previousCpu) {
+    const total = cpu.total - previousCpu.total;
+    const busy = cpu.busy - previousCpu.busy;
+    if (total > 0 && busy >= 0 && busy <= total) cpuPercent = 100 * busy / total;
+  }
+  previousCpu = cpu;
+  resourceCard("cpu", cpuPercent, cpu ? (cpuPercent === null ? "Сбор данных…" : "За последний интервал") : "Нет данных");
+
+  const memory = data?.memory;
+  const used = memory ? memory.total - memory.available : 0;
+  resourceCard("memory", memory?.total ? 100 * used / memory.total : null,
+    memory ? `${gib(used)} из ${gib(memory.total)}` : "Нет данных");
+
+  const disk = data?.filesystem;
+  resourceCard("disk", disk?.total ? 100 * disk.used / disk.total : null,
+    disk ? `Свободно ${gib(disk.available)} из ${gib(disk.total)}` : "Нет данных");
+}
+
+async function refreshResources(request, currentToken) {
+  try {
+    const response = await fetch("/dashboard/resources", {
+      headers: { Authorization: "Bearer " + currentToken }, cache: "no-store", signal: request.signal,
+    });
+    if (response.status === 401) return;
+    if (!response.ok) throw new Error("resources");
+    const data = await response.json();
+    if (controller === request && token === currentToken) renderResources(data);
+  } catch {
+    if (controller === request && token === currentToken) renderResources(null);
+  }
+}
+
 async function refresh() {
   clearTimeout(timer);
   controller?.abort();
   const request = new AbortController();
   controller = request;
   const timeout = setTimeout(() => request.abort(), 6000);
+  let resources;
   try {
     const health = await fetch("/health", { cache: "no-store", signal: request.signal });
     if (!health.ok || !(await health.json()).ok) throw new Error("health");
@@ -67,6 +124,7 @@ async function refresh() {
     status("connection", "API на связи", "good");
     byId("updated").textContent = "Проверено в " + new Date().toLocaleTimeString("ru-RU");
     if (!token) return;
+    resources = refreshResources(request, token);
     try {
       const response = await fetch("/dashboard/status", {
         headers: { Authorization: "Bearer " + token }, cache: "no-store", signal: request.signal,
@@ -78,7 +136,10 @@ async function refresh() {
       }
       if (!response.ok) throw new Error("status");
       const data = await response.json();
-      if (controller === request) render(data);
+      if (controller === request) {
+        saveToken();
+        render(data);
+      }
     } catch {
       if (controller !== request) return;
       status("db", "Нет данных", "bad");
@@ -91,20 +152,38 @@ async function refresh() {
     status("connection", "Нет связи с API", "bad");
     status("db", token ? "Нет данных" : "Требуется токен");
     byId("details").hidden = true;
+    if (token) renderResources(null);
     byId("notice").textContent = "Последняя проверка завершилась ошибкой. Повторяем подключение.";
   } finally {
+    await resources;
     clearTimeout(timeout);
     if (controller === request) timer = setTimeout(refresh, 3000);
   }
 }
 
+function saveToken() {
+  try {
+    if (token) sessionStorage.setItem(tokenKey, token);
+    else sessionStorage.removeItem(tokenKey);
+  } catch {
+    // The in-memory token remains usable if storage is unavailable.
+  }
+}
+
+function updateLogin() {
+  byId("login").hidden = Boolean(token);
+  byId("logout").hidden = !token;
+  status("db", token ? "Проверка…" : "Требуется токен");
+}
+
 function disconnect(message = "") {
   token = "";
+  saveToken();
+  previousCpu = undefined;
+  byId("resources").hidden = true;
   byId("details").hidden = true;
-  byId("login").hidden = false;
-  byId("logout").hidden = true;
   byId("notice").textContent = message;
-  status("db", "Требуется токен");
+  updateLogin();
 }
 
 byId("login").addEventListener("submit", event => {
@@ -113,14 +192,13 @@ byId("login").addEventListener("submit", event => {
   token = input.value.trim();
   if (!token) return;
   input.value = "";
-  byId("login").hidden = true;
-  byId("logout").hidden = false;
   byId("notice").textContent = "";
-  status("db", "Проверка…");
+  updateLogin();
   refresh();
 });
 byId("logout").addEventListener("click", () => {
   disconnect();
   refresh();
 });
+updateLogin();
 refresh();

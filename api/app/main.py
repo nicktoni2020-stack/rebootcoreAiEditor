@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, create_engine, select, update, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from .resources import cpu_counters, filesystem_usage, memory_usage
 
 TOKEN = os.environ["API_TOKEN"]
 if len(TOKEN) < 24 or TOKEN.startswith("REPLACE_"):
@@ -68,6 +69,13 @@ def dashboard():
 @app.get("/dashboard.js", include_in_schema=False)
 def dashboard_script():
     return FileResponse(DASHBOARD_DIR / "dashboard.js", media_type="text/javascript")
+
+@app.get("/dashboard/resources", dependencies=[Depends(auth)])
+def dashboard_resources():
+    return JSONResponse(
+        {"cpu": cpu_counters(), "memory": memory_usage(), "filesystem": filesystem_usage()},
+        headers={"Cache-Control": "no-store"},
+    )
 
 @app.get("/dashboard/status", dependencies=[Depends(auth)])
 def dashboard_status():
