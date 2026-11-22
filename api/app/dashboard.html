@@ -5,40 +5,199 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мониторинг · rebootcore AI Server</title>
 <style>
-:root{color-scheme:dark;--bg:#10141c;--panel:#191f2b;--line:#303a4a;--text:#f2f5fb;--muted:#a9b6cd;--good:#77ebbc;--bad:#ffaaa5;--accent:#c4dbff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
-main{width:min(1080px,100% - 2rem);margin:clamp(2rem,6vw,5rem) auto}
-header{display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:1.5rem}
-h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.05;letter-spacing:-.045em;margin:.3rem 0}
-h2{font-size:1.2rem;margin:0 0 .8rem}
-p{margin:.3rem 0}.muted,small,label{color:var(--muted)}
-small{font-size:.85rem}
-section,form{margin-top:1.75rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.85rem}
-article,form,.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem}
-article strong{display:block;font-size:1.35rem;margin:.25rem 0}
-progress{display:block;width:100%;height:.55rem;margin:.65rem 0;accent-color:var(--accent)}
-[data-state="good"]{color:var(--good)}[data-state="bad"]{color:var(--bad)}
-.status{display:inline-block;border:1px solid var(--line);border-radius:2rem;padding:.35rem .85rem}
-form{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
-form div{flex:1 1 15rem}label,input{display:block;width:100%}
-input,button{font:inherit;border-radius:8px;padding:.55rem .8rem;min-height:2.7rem}
-input{background:var(--bg);color:var(--text);border:1px solid var(--line)}
-button{background:var(--accent);color:#10141c;border:1px solid transparent;font-weight:650;cursor:pointer}
-button.secondary{background:transparent;color:var(--accent);border-color:var(--line)}
-[hidden]{display:none!important}
-.table-wrap{overflow:auto;padding:0}
-table{width:100%;border-collapse:collapse;text-align:left}
-th,td{padding:.65rem .9rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-th{color:var(--muted);font-size:.9rem}tbody tr:last-child td{border-bottom:0}
+:root {
+  color-scheme: dark;
+  --bg: #0b0e17;
+  --panel: #111726;
+  --line: #263149;
+  --text: #edf2ff;
+  --muted: #a1aec8;
+  --accent: #80f4e7;
+  --violet: #a99cff;
+  --good: #7af3bc;
+  --bad: #ffaaa9;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 80% 0, #1b1e40 0, transparent 38rem), var(--bg);
+  color: var(--text);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.topbar { border-bottom: 1px solid var(--line); background: #0b0e17cf; }
+.topbar-inner, main { width: min(1180px, 100% - 3rem); margin-inline: auto; }
+.topbar-inner { min-height: 4.5rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; font-weight: 720; letter-spacing: -.025em; }
+.brand-mark {
+  display: grid; place-items: center; flex: none; width: 2.1rem; aspect-ratio: 1;
+  color: var(--accent); border: 1px solid #44857e; border-radius: .65rem;
+  background: #122c32; font: 700 .8rem ui-monospace, monospace;
+}
+main { padding-block: 2rem 4rem; }
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem;
+  min-height: 15rem; padding: clamp(1.3rem, 5vw, 3.4rem);
+  border: 1px solid #3d496c; border-radius: 1.25rem;
+  background: linear-gradient(115deg, #121c30 22%, #171830 64%, #20264a);
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: linear-gradient(#899ff41b 1px, transparent 1px), linear-gradient(90deg, #899ff41b 1px, transparent 1px);
+  background-size: 28px 28px; mask-image: linear-gradient(100deg, transparent 18%, #000);
+}
+.hero::after {
+  content: ""; position: absolute; z-index: -1; right: 7%; top: -70%;
+  width: 26rem; aspect-ratio: 1; border: 1px solid #9a92e55c; border-radius: 50%;
+  box-shadow: 0 0 0 2.8rem #8f86e021, 0 0 0 5.8rem #8f86e010, inset 0 0 5rem #7566e251;
+  pointer-events: none;
+}
+h1 { margin: 0 0 .65rem; font-size: clamp(2rem, 6vw, 4.15rem); line-height: 1.03; letter-spacing: -.065em; }
+h2 { margin: 0 0 .85rem; font-size: 1.17rem; letter-spacing: -.015em; }
+p { margin: .3rem 0; }
+.muted, small, label { color: var(--muted); }
+small, label { font-size: .875rem; }
+#version, #updated { font-size: .875rem; }
+section, form { margin-top: 1.75rem; scroll-margin-top: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: .85rem; }
+article, form, .table-wrap {
+  padding: 1.05rem 1.2rem; background: linear-gradient(145deg, #151d30, var(--panel));
+  border: 1px solid var(--line); border-radius: .9rem;
+}
+article strong {
+  display: block; font-size: clamp(1.25rem, 2vw, 1.65rem); letter-spacing: -.03em;
+  margin: .28rem 0; font-variant-numeric: tabular-nums;
+}
+#resources article, #counts article { border-top: 2px solid var(--card-accent, var(--accent)); }
+#resources article:nth-child(2), #counts article:nth-child(2) { --card-accent: var(--violet); }
+#resources article:nth-child(3), #counts article:nth-child(3) { --card-accent: var(--good); }
+#counts article:nth-child(4) { --card-accent: var(--bad); }
+.gauge {
+  position: relative;
+  width: min(100%, 10rem);
+  aspect-ratio: 1;
+  margin: .45rem auto -1.25rem;
+}
+.gauge::before, .gauge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.gauge::before {
+  background: conic-gradient(from 225deg, var(--green-zone) 0 162deg,
+    var(--yellow-zone) 162deg 229.5deg, var(--red-zone) 229.5deg 270deg, transparent 270deg);
+  mask: radial-gradient(circle closest-side, transparent 80%, #000 81% 98%, transparent 99%);
+}
+.gauge::after {
+  inset: 8%;
+  background: conic-gradient(from 224.5deg, #a1aec8 1deg, transparent 1deg 27deg,
+    #a1aec8 27deg 28deg, transparent 28deg 54deg, #a1aec8 54deg 55deg, transparent 55deg 81deg,
+    #a1aec8 81deg 82deg, transparent 82deg 108deg, #a1aec8 108deg 109deg, transparent 109deg 135deg,
+    #a1aec8 135deg 136deg, transparent 136deg 162deg, #a1aec8 162deg 163deg, transparent 163deg 189deg,
+    #a1aec8 189deg 190deg, transparent 190deg 216deg, #a1aec8 216deg 217deg, transparent 217deg 243deg,
+    #a1aec8 243deg 244deg, transparent 244deg 270deg, #a1aec8 270deg 271deg, transparent 271deg);
+  mask: radial-gradient(circle closest-side, transparent 89%, #000 90%);
+}
+.gauge-needle {
+  position: absolute;
+  z-index: 1;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 36%;
+  border-radius: 2px;
+  background: var(--text);
+  transform: rotate(var(--gauge-angle, -135deg));
+  transform-origin: 50% 100%;
+  transition: transform .35s ease-out;
+}
+.gauge-needle::after {
+  content: "";
+  position: absolute;
+  bottom: -.23rem;
+  left: 50%;
+  width: .46rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--text);
+  transform: translateX(-50%);
+}
+.gauge:not([aria-valuenow]) .gauge-needle { visibility: hidden; }
+.gauge-labels {
+  position: absolute;
+  inset: auto 14% 14%;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: .75rem;
+}
+.metric { text-align: center; }
+.metric > strong { font-size: 1.65rem; }
+.metric > small { display: block; }
+.gauge-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-top: .75rem; }
+.gauge-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.gauge-legend span::before {
+  content: ""; width: .5rem; aspect-ratio: 1; border-radius: 50%; background: var(--level-color);
+}
+.gauge, .gauge-legend {
+  --green-zone: #54dba0;
+  --yellow-zone: #ffcf69;
+  --red-zone: #ff777d;
+}
+.gauge-legend span:nth-child(1) { --level-color: var(--green-zone); }
+.gauge-legend span:nth-child(2) { --level-color: var(--yellow-zone); }
+.gauge-legend span:nth-child(3) { --level-color: var(--red-zone); }
+@media (prefers-reduced-motion: reduce) { .gauge-needle { transition: none; } }
+[data-state="good"] { color: var(--good); }
+[data-state="bad"] { color: var(--bad); }
+.status {
+  display: inline-flex; align-items: center; gap: .55rem; padding: .4rem .8rem;
+  background: #0e1525; border: 1px solid #455273; border-radius: 2rem; font-size: .875rem;
+}
+.status::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+.status[data-state="good"]::before { box-shadow: 0 0 .65rem currentColor; }
+form { display: flex; gap: .8rem; flex-wrap: wrap; align-items: end; }
+form div { flex: 1 1 15rem; }
+label, input { display: block; width: 100%; }
+label { margin-bottom: .35rem; }
+input, button { font: inherit; border-radius: .6rem; padding: .5rem .85rem; min-height: 2.75rem; }
+input { background: #0b101d; color: var(--text); border: 1px solid #414c67; }
+button { background: var(--accent); color: #0b2325; border: 1px solid transparent; font-weight: 680; cursor: pointer; }
+button:hover { filter: brightness(1.12); }
+button.secondary { background: #111726; color: var(--accent); border-color: #3a5064; font-size: .875rem; }
+#notice:empty { display: none; }
+#notice { margin-top: .75rem; color: var(--bad); }
+[hidden] { display: none !important; }
+.table-wrap { overflow: auto; padding: 0; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .72rem 1rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+th { color: var(--muted); background: #121a2b; font-size: .875rem; }
+tbody tr:nth-child(even) { background: #19213680; }
+tbody tr:last-child td { border-bottom: 0; }
+td:first-child { font: .875rem/1.5 ui-monospace, monospace; }
+#job-rows td:first-child { min-width: 10rem; }
+@media (max-width: 560px) {
+  .topbar-inner, main { width: calc(100% - 1.5rem); }
+  main { padding-top: .85rem; }
+  .hero { min-height: 12rem; align-content: end; gap: .8rem; }
+  form button { width: 100%; }
+}
 </style>
 <script src="/dashboard.js" defer></script>
 </head>
 <body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">R</span>rebootcore AI Server</a>
+    <button id="logout" class="secondary" type="button" hidden>Отключить токен</button>
+  </div>
+</div>
 <main>
-<header>
-  <div><small>REBOOTCORE AI SERVER</small><h1>Мониторинг сервера</h1><p id="version" class="muted">Обновление каждые 3 секунды</p></div>
+<header class="hero">
+  <div><h1>Мониторинг сервера</h1><p id="version" class="muted">Обновление каждые 3 секунды</p></div>
   <div><strong id="connection" class="status" role="status">Подключение…</strong><p id="updated" class="muted"></p></div>
 </header>
 <section aria-labelledby="services">
@@ -56,10 +215,37 @@ th{color:var(--muted);font-size:.9rem}tbody tr:last-child td{border-bottom:0}
 <section id="resources" aria-labelledby="resource-title" hidden>
   <h2 id="resource-title">Ресурсы сервера</h2>
   <div class="grid">
-    <article><small>CPU · Linux</small><strong id="cpu-value">—</strong><progress id="cpu-bar" max="100" aria-label="Загрузка CPU" hidden></progress><small id="cpu-note">Сбор данных…</small></article>
-    <article><small>RAM · Linux</small><strong id="memory-value">—</strong><progress id="memory-bar" max="100" aria-label="Использование RAM" hidden></progress><small id="memory-note">Сбор данных…</small></article>
-    <article><small>Диск · файловая система API</small><strong id="disk-value">—</strong><progress id="disk-bar" max="100" aria-label="Использование диска" hidden></progress><small id="disk-note">Сбор данных…</small></article>
+    <article class="metric">
+      <small>CPU · Linux</small>
+      <div class="gauge" id="cpu-gauge" role="meter" aria-label="Загрузка CPU" aria-valuemin="0" aria-valuemax="100" aria-hidden="true">
+        <span class="gauge-needle" aria-hidden="true"></span>
+        <span class="gauge-labels" aria-hidden="true"><span>0%</span><span>100%</span></span>
+      </div>
+      <strong id="cpu-value">—</strong>
+      <small id="cpu-note">Сбор данных…</small>
+    </article>
+    <article class="metric">
+      <small>RAM · Linux</small>
+      <div class="gauge" id="memory-gauge" role="meter" aria-label="Использование RAM" aria-valuemin="0" aria-valuemax="100" aria-hidden="true">
+        <span class="gauge-needle" aria-hidden="true"></span>
+        <span class="gauge-labels" aria-hidden="true"><span>0%</span><span>100%</span></span>
+      </div>
+      <strong id="memory-value">—</strong>
+      <small id="memory-note">Сбор данных…</small>
+    </article>
+    <article class="metric">
+      <small>Диск · файловая система API</small>
+      <div class="gauge" id="disk-gauge" role="meter" aria-label="Использование диска" aria-valuemin="0" aria-valuemax="100" aria-hidden="true">
+        <span class="gauge-needle" aria-hidden="true"></span>
+        <span class="gauge-labels" aria-hidden="true"><span>0%</span><span>100%</span></span>
+      </div>
+      <strong id="disk-value">—</strong>
+      <small id="disk-note">Сбор данных…</small>
+    </article>
   </div>
+  <small class="gauge-legend">
+    <span>Норма &lt; 60%</span><span>Повышенная 60–85%</span><span>Высокая ≥ 85%</span>
+  </small>
 </section>
 <div id="details" hidden>
   <section aria-labelledby="queue">
@@ -68,14 +254,13 @@ th{color:var(--muted);font-size:.9rem}tbody tr:last-child td{border-bottom:0}
   </section>
   <section aria-labelledby="workers">
     <h2 id="workers">Воркеры</h2>
-    <div class="table-wrap"><table><thead><tr><th>Воркер</th><th>Связь</th><th>Последний сигнал</th></tr></thead><tbody id="worker-rows"></tbody></table></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="workers"><table><thead><tr><th>Воркер</th><th>Связь</th><th>Последний сигнал</th></tr></thead><tbody id="worker-rows"></tbody></table></div>
   </section>
   <section aria-labelledby="jobs">
     <h2 id="jobs">Последние задания</h2>
-    <div class="table-wrap"><table><thead><tr><th>Задание</th><th>Тип</th><th>Статус</th><th>Воркер</th><th>Попытка</th></tr></thead><tbody id="job-rows"></tbody></table></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="jobs"><table><thead><tr><th>Задание</th><th>Тип</th><th>Статус</th><th>Воркер</th><th>Попытка</th></tr></thead><tbody id="job-rows"></tbody></table></div>
   </section>
 </div>
-<section><button id="logout" class="secondary" type="button" hidden>Отключить токен</button></section>
 </main>
 </body>
 </html>

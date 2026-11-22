@@ -66,10 +66,17 @@ function gib(bytes) {
 }
 
 function resourceCard(id, percent, note) {
-  const bar = byId(id + "-bar");
-  bar.hidden = percent === null;
-  if (percent !== null) bar.value = percent;
-  byId(id + "-value").textContent = percent === null ? "—" : decimal.format(percent) + " %";
+  const gauge = byId(id + "-gauge");
+  const value = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : null;
+  if (value === null) {
+    gauge.removeAttribute("aria-valuenow");
+    gauge.setAttribute("aria-hidden", "true");
+  } else {
+    gauge.style.setProperty("--gauge-angle", `${-135 + value * 2.7}deg`);
+    gauge.setAttribute("aria-valuenow", value.toFixed(1));
+    gauge.removeAttribute("aria-hidden");
+  }
+  byId(id + "-value").textContent = value === null ? "—" : decimal.format(value) + " %";
   byId(id + "-note").textContent = note;
 }
 
