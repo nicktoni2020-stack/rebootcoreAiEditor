@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rebootcore
+      POSTGRES_USER: rebootcore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rebootcore -d rebootcore"]
+      interval: 5s
+      retries: 10
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://rebootcore:${POSTGRES_PASSWORD}@db:5432/rebootcore
+      API_TOKEN: ${API_TOKEN:?Set API_TOKEN in .env}
+      LEASE_SECONDS: 300
+    ports:
+      - "${BIND_IP:-127.0.0.1}:8766:8000"
+volumes:
+  pgdata:

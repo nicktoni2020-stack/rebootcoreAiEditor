@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мониторинг · rebootcore AI Server</title>
+<style>
+:root{color-scheme:dark;--bg:#10141c;--panel:#191f2b;--line:#303a4a;--text:#f2f5fb;--muted:#a9b6cd;--good:#77ebbc;--bad:#ffaaa5;--accent:#c4dbff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+main{width:min(1080px,100% - 2rem);margin:clamp(2rem,6vw,5rem) auto}
+header{display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:1.5rem}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.05;letter-spacing:-.045em;margin:.3rem 0}
+h2{font-size:1.2rem;margin:0 0 .8rem}
+p{margin:.3rem 0}.muted,small,label{color:var(--muted)}
+small{font-size:.85rem}
+section,form{margin-top:1.75rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.85rem}
+article,form,.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem}
+article strong{display:block;font-size:1.35rem;margin:.25rem 0}
+[data-state="good"]{color:var(--good)}[data-state="bad"]{color:var(--bad)}
+.status{display:inline-block;border:1px solid var(--line);border-radius:2rem;padding:.35rem .85rem}
+form{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end}
+form div{flex:1 1 15rem}label,input{display:block;width:100%}
+input,button{font:inherit;border-radius:8px;padding:.55rem .8rem;min-height:2.7rem}
+input{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+button{background:var(--accent);color:#10141c;border:1px solid transparent;font-weight:650;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent);border-color:var(--line)}
+[hidden]{display:none!important}
+.table-wrap{overflow:auto;padding:0}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:.65rem .9rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{color:var(--muted);font-size:.9rem}tbody tr:last-child td{border-bottom:0}
+</style>
+<script src="/dashboard.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+  <div><small>REBOOTCORE AI SERVER</small><h1>Мониторинг сервера</h1><p id="version" class="muted">Обновление каждые 3 секунды</p></div>
+  <div><strong id="connection" class="status" role="status">Подключение…</strong><p id="updated" class="muted"></p></div>
+</header>
+<section aria-labelledby="services">
+  <h2 id="services">Сервисы Compose</h2>
+  <div class="grid">
+    <article><small>api</small><strong id="api">Проверка…</strong><small>HTTP /health</small></article>
+    <article><small>db</small><strong id="db">Требуется токен</strong><small>Запрос к PostgreSQL из API</small></article>
+  </div>
+</section>
+<form id="login">
+  <div><label for="token">API-токен из .env</label><input id="token" type="password" autocomplete="off" required></div>
+  <button type="submit">Подключить</button>
+</form>
+<p id="notice" role="status" class="muted"></p>
+<div id="details" hidden>
+  <section aria-labelledby="queue">
+    <h2 id="queue">Очередь заданий</h2>
+    <div class="grid" id="counts"></div>
+  </section>
+  <section aria-labelledby="workers">
+    <h2 id="workers">Воркеры</h2>
+    <div class="table-wrap"><table><thead><tr><th>Воркер</th><th>Связь</th><th>Последний сигнал</th></tr></thead><tbody id="worker-rows"></tbody></table></div>
+  </section>
+  <section aria-labelledby="jobs">
+    <h2 id="jobs">Последние задания</h2>
+    <div class="table-wrap"><table><thead><tr><th>Задание</th><th>Тип</th><th>Статус</th><th>Воркер</th><th>Попытка</th></tr></thead><tbody id="job-rows"></tbody></table></div>
+  </section>
+</div>
+<section><button id="logout" class="secondary" type="button" hidden>Отключить токен</button></section>
+</main>
+</body>
+</html>
